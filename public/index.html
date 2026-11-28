@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trắc Nghiệm Công Nghệ 10 - Bài 8</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 55%, #ffedd5 100%);
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+      text-align: center;
+    }
+    .hidden { display: none !important; }
+    h1 { font-size: 1.45rem; color: #0284c7; margin-bottom: 8px; }
+    p.sub { color: #475569; font-size: 0.95rem; margin-bottom: 20px; line-height: 1.4; }
+    input[type="text"] {
+      width: 100%; padding: 14px 16px; font-size: 1.1rem;
+      border: 2px solid #cbd5e1; border-radius: 14px; outline: none; margin-bottom: 16px;
+      text-align: center; font-weight: 600;
+    }
+    input[type="text"]:focus { border-color: #0284c7; }
+    .btn-primary {
+      width: 100%; padding: 14px; font-size: 1.1rem; font-weight: 700;
+      color: #fff; background: linear-gradient(90deg, #0284c7, #2563eb);
+      border: none; border-radius: 14px; cursor: pointer; box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+    }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .badge {
+      display: inline-block; padding: 6px 14px; border-radius: 999px;
+      background: #e0f2fe; color: #0369a1; font-weight: 700; font-size: 0.9rem; margin-bottom: 12px;
+    }
+    .timer-bar-wrap {
+      width: 100%; height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-bottom: 14px;
+    }
+    .timer-bar { height: 100%; width: 100%; background: #10b981; transition: width 0.1s linear; }
+    .question-text { font-size: 1.1rem; font-weight: 700; margin-bottom: 18px; line-height: 1.4; text-align: left; }
+
+    .options-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .opt-btn {
+      display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px;
+      border: none; border-radius: 16px; color: #fff; font-size: 1rem; font-weight: 700;
+      text-align: left; cursor: pointer; transition: transform 0.1s, opacity 0.2s;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    }
+    .opt-btn:active { transform: scale(0.97); }
+    .opt-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .opt-btn.selected { outline: 4px solid #0f172a; opacity: 1 !important; transform: scale(1.01); }
+    .opt-A { background: #ef4444; }
+    .opt-B { background: #3b82f6; }
+    .opt-C { background: #f59e0b; }
+    .opt-D { background: #10b981; }
+    .opt-letter {
+      width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,0.25);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.1rem;
+    }
+
+    .result-box { padding: 20px; border-radius: 18px; margin-top: 10px; }
+    .res-correct { background: #dcfce7; color: #166534; }
+    .res-wrong { background: #fee2e2; color: #991b1b; }
+    .stat-row {
+      display: flex; justify-content: space-around; margin-top: 16px; padding-top: 14px;
+      border-top: 1px dashed #cbd5e1; font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <!-- Màn hình 1: Nhập tên -->
+    <div id="screen-join">
+      <h1>Công Nghệ 10 - Bài 8</h1>
+      <p class="sub">Bản vẽ kĩ thuật và các tiêu chuẩn trình bày<br/>20 câu × 20 giây • Đúng +5 điểm</p>
+      <input type="text" id="input-name" placeholder="Nhập Họ và Tên của bạn..." maxlength="30" />
+      <button class="btn-primary" id="btn-join">Tham Gia Ngay</button>
+    </div>
+
+    <!-- Màn hình 2: Phòng chờ -->
+    <div id="screen-wait" class="hidden">
+      <div class="badge" id="player-greeting">Xin chào!</div>
+      <h2>Bạn đã vào phòng thi</h2>
+      <p class="sub" style="margin-top: 8px;">Hãy hướng mắt lên màn hình chính và chờ MC bắt đầu câu hỏi...</p>
+    </div>
+
+    <!-- Màn hình 3: Trả lời câu hỏi -->
+    <div id="screen-question" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span class="badge" id="q-number" style="margin:0;">Câu 1/20</span>
+        <span style="font-weight:800; color:#dc2626;" id="q-timer-text">20s</span>
+      </div>
+      <div class="timer-bar-wrap"><div class="timer-bar" id="q-timer-bar"></div></div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options-grid" id="options-container">
+        <button class="opt-btn opt-A" data-choice="A"><span class="opt-letter">A</span><span class="opt-label" id="opt-A"></span></button>
+        <button class="opt-btn opt-B" data-choice="B"><span class="opt-letter">B</span><span class="opt-label" id="opt-B"></span></button>
+        <button class="opt-btn opt-C" data-choice="C"><span class="opt-letter">C</span><span class="opt-label" id="opt-C"></span></button>
+        <button class="opt-btn opt-D" data-choice="D"><span class="opt-letter">D</span><span class="opt-label" id="opt-D"></span></button>
+      </div>
+      <p id="lock-msg" class="sub hidden" style="margin-top:14px; font-weight:700; color:#0284c7;"></p>
+    </div>
+
+    <!-- Màn hình 4: Kết quả câu hỏi -->
+    <div id="screen-result" class="hidden">
+      <div id="result-box" class="result-box">
+        <h2 id="result-title"></h2>
+        <p id="result-detail" style="margin-top:8px; font-weight:600;"></p>
+      </div>
+      <div class="stat-row">
+        <div>Điểm: <span id="stat-score" style="color:#0284c7;">0</span></div>
+        <div>Hạng: <span id="stat-rank" style="color:#d97706;">-</span></div>
+      </div>
+    </div>
+
+    <!-- Màn hình 5: Kết thúc -->
+    <div id="screen-finish" class="hidden">
+      <h1>🎉 Hoàn Thành Cuộc Thi!</h1>
+      <p class="sub" style="margin-top:10px;">Hãy nhìn lên màn hình lớn để xem lễ vinh danh Quán quân!</p>
+      <div class="stat-row">
+        <div>Tổng điểm: <span id="final-score" style="color:#0284c7;">0</span></div>
+        <div>Hạng chung cuộc: <span id="final-rank" style="color:#d97706;">-</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let playerId = localStorage.getItem('quiz_player_id');
+    if (!playerId) {
+      playerId = 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem('quiz_player_id', playerId);
+    }
+
+    let timerInterval = null;
+    const screens = ['screen-join', 'screen-wait', 'screen-question', 'screen-result', 'screen-finish'];
+    function showScreen(id) {
+      screens.forEach(s => document.getElementById(s).classList.toggle('hidden', s !== id));
+    }
+
+    const savedName = localStorage.getItem('quiz_player_name');
+    if (savedName) document.getElementById('input-name').value = savedName;
+
+    document.getElementById('btn-join').addEventListener('click', () => {
+      const name = document.getElementById('input-name').value.trim();
+      if (!name) return alert('Vui lòng nhập Họ và Tên!');
+      localStorage.setItem('quiz_player_name', name);
+      socket.emit('player:join', { playerId, name });
+    });
+
+    socket.on('player:joined', ({ player }) => {
+      document.getElementById('player-greeting').textContent = 'Thí sinh: ' + player.name;
+      showScreen('screen-wait');
+    });
+
+    socket.on('game:question', (data) => {
+      clearInterval(timerInterval);
+      document.getElementById('q-number').textContent = `Câu ${data.index}/${data.total}`;
+      document.getElementById('q-text').textContent = data.question;
+      ['A', 'B', 'C', 'D'].forEach(key => {
+        document.getElementById('opt-' + key).textContent = data.options[key];
+      });
+
+      document.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.disabled = false;
+        btn.classList.remove('selected');
+      });
+      document.getElementById('lock-msg').classList.add('hidden');
+      showScreen('screen-question');
+
+      const start = Date.now();
+      const bar = document.getElementById('q-timer-bar');
+      const txt = document.getElementById('q-timer-text');
+      timerInterval = setInterval(() => {
+        const left = Math.max(0, data.timeLimitMs - (Date.now() - start));
+        const pct = (left / data.timeLimitMs) * 100;
+        bar.style.width = pct + '%';
+        bar.style.background = left <= 5000 ? '#ef4444' : left <= 10000 ? '#f59e0b' : '#10b981';
+        txt.textContent = Math.ceil(left / 1000) + 's';
+        if (left <= 0) clearInterval(timerInterval);
+      }, 100);
+    });
+
+    document.querySelectorAll('.opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const choice = btn.dataset.choice;
+        document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+        btn.classList.add('selected');
+        socket.emit('player:answer', { choice });
+      });
+    });
+
+    socket.on('player:answer_locked', ({ choice, elapsedMs }) => {
+      const msg = document.getElementById('lock-msg');
+      msg.textContent = `Đã chọn ${choice} (${(elapsedMs / 1000).toFixed(3)}s). Chờ hết giờ...`;
+      msg.classList.remove('hidden');
+    });
+
+    socket.on('player:question_result', (res) => {
+      clearInterval(timerInterval);
+      const box = document.getElementById('result-box');
+      box.className = 'result-box ' + (res.isCorrect ? 'res-correct' : 'res-wrong');
+      document.getElementById('result-title').textContent = res.isCorrect
+        ? `Chính xác! +${res.earnedPoints} điểm`
+        : 'Chưa chính xác (+0 điểm)';
+      document.getElementById('result-detail').textContent =
+        `Đáp án đúng: ${res.correctChoice}` +
+        (res.answerTimeMs ? ` • Thời gian: ${(res.answerTimeMs / 1000).toFixed(3)}s` : ' • Không trả lời');
+      document.getElementById('stat-score').textContent = res.totalScore;
+      document.getElementById('stat-rank').textContent = '#' + res.rank;
+      showScreen('screen-result');
+    });
+
+    socket.on('game:finished', ({ leaderboard }) => {
+      const me = leaderboard.find(p => p.id === playerId);
+      if (me) {
+        document.getElementById('final-score').textContent = me.score;
+        document.getElementById('final-rank').textContent = '#' + me.rank;
+      }
+      showScreen('screen-finish');
+    });
+
+    socket.on('game:reset', () => {
+      showScreen('screen-join');
+    });
+  </script>
+</body>
+</html>

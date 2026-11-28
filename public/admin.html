@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bảng Điều Khiển MC - Công Nghệ 10 (Bài 8)</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #e0f2fe 0%, #ffffff 45%, #fef3c7 100%);
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+    .brand { font-size: 1.2rem; font-weight: 800; color: #0284c7; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      padding: 10px 18px; border: none; border-radius: 12px; font-weight: 700;
+      font-size: 0.95rem; cursor: pointer; transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-blue { background: #0284c7; color: #fff; }
+    .btn-green { background: #10b981; color: #fff; }
+    .btn-amber { background: #f59e0b; color: #fff; }
+    .btn-red { background: #ef4444; color: #fff; }
+    .btn-outline { background: #fff; color: #334155; border: 2px solid #cbd5e1; }
+
+    main {
+      flex: 1; display: flex; justify-content: center; align-items: center; padding: 28px;
+    }
+    .panel {
+      width: 100%; max-width: 1080px; background: rgba(255,255,255,0.95);
+      border-radius: 28px; padding: 32px; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.1);
+    }
+    .hidden { display: none !important; }
+
+    /* Màn hình đăng nhập PIN */
+    .auth-box { max-width: 400px; margin: 0 auto; text-align: center; }
+    .auth-box input {
+      width: 100%; padding: 14px; font-size: 1.2rem; text-align: center; letter-spacing: 4px;
+      border: 2px solid #cbd5e1; border-radius: 14px; margin: 16px 0; font-weight: 700;
+    }
+
+    /* Phòng chờ + QR */
+    .lobby-grid { display: grid; grid-template-columns: 320px 1fr; gap: 32px; align-items: center; }
+    .qr-card {
+      background: #f8fafc; border: 2px dashed #38bdf8; border-radius: 22px;
+      padding: 20px; text-align: center;
+    }
+    .qr-card img { width: 220px; height: 220px; border-radius: 12px; margin: 12px 0; }
+    .join-url {
+      font-size: 0.9rem; font-weight: 700; color: #0284c7; word-break: break-all;
+      background: #e0f2fe; padding: 8px 12px; border-radius: 10px;
+    }
+    .player-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; max-height: 280px; overflow-y: auto; }
+    .chip {
+      background: linear-gradient(90deg, #38bdf8, #818cf8); color: #fff;
+      padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 0.95rem;
+    }
+
+    /* Câu hỏi & Đồng hồ 20s */
+    .q-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .q-badge { background: #e0f2fe; color: #0369a1; padding: 8px 18px; border-radius: 999px; font-weight: 800; font-size: 1.1rem; }
+    .timer-circle {
+      width: 76px; height: 76px; border-radius: 50%; background: #10b981; color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 1.9rem; font-weight: 900;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35);
+    }
+    .q-title { font-size: 1.85rem; font-weight: 800; line-height: 1.35; margin-bottom: 24px; color: #0f172a; }
+    .ans-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .ans-card {
+      padding: 20px; border-radius: 18px; color: #fff; font-size: 1.25rem; font-weight: 700;
+      display: flex; align-items: center; gap: 14px; transition: all 0.3s;
+    }
+    .ans-A { background: #ef4444; }
+    .ans-B { background: #3b82f6; }
+    .ans-C { background: #f59e0b; }
+    .ans-D { background: #10b981; }
+    .ans-dim { opacity: 0.3; filter: grayscale(40%); }
+    .ans-correct { transform: scale(1.03); box-shadow: 0 0 0 6px #fde047; }
+    .ans-tag {
+      width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,0.25);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.3rem;
+    }
+
+    /* Bảng xếp hạng */
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 1.05rem; }
+    th { background: #f1f5f9; color: #334155; font-weight: 800; }
+    tr.rank-1 { background: #fef9c3; font-weight: 800; }
+    tr.rank-2 { background: #f1f5f9; font-weight: 700; }
+    tr.rank-3 { background: #ffedd5; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">🎯 CÔNG NGHỆ 10 • BÀI 8: BẢN VẼ KĨ THUẬT & TIÊU CHUẨN TRÌNH BÀY</div>
+    <div class="controls hidden" id="admin-controls">
+      <button class="btn btn-green" id="btn-start">▶ Bắt đầu cuộc thi</button>
+      <button class="btn btn-blue hidden" id="btn-next">⏭ Câu hỏi tiếp theo</button>
+      <button class="btn btn-amber hidden" id="btn-board">🏆 Bảng xếp hạng</button>
+      <button class="btn btn-outline" id="btn-export">📥 Tải kết quả Excel (.xlsx)</button>
+      <button class="btn btn-red" id="btn-reset">↺ Làm mới</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Đăng nhập PIN -->
+    <div class="panel auth-box" id="view-auth">
+      <h2>Đăng Nhập Điều Khiển MC</h2>
+      <p style="color:#64748b; margin-top:8px;">Nhập mã PIN quản trị (mặc định: <b>2026</b>)</p>
+      <input type="password" id="input-pin" placeholder="••••" value="2026" />
+      <button class="btn btn-blue" style="width:100%; padding:14px;" id="btn-login">Mở Bảng Điều Khiển</button>
+    </div>
+
+    <!-- 2. Phòng chờ + Mã QR -->
+    <div class="panel hidden" id="view-lobby">
+      <div class="lobby-grid">
+        <div class="qr-card">
+          <h3 style="color:#0284c7;">Quét mã QR để tham gia</h3>
+          <img id="qr-img" src="" alt="QR Code tham gia" />
+          <div class="join-url" id="join-url-text"></div>
+        </div>
+        <div>
+          <h2 style="font-size:1.8rem;">Phòng Chờ Thí Sinh (<span id="lobby-count" style="color:#0284c7;">0</span>)</h2>
+          <p style="color:#475569; margin-top:6px;">Chủ đề: <b>Bài 8 – Bản vẽ kĩ thuật và các tiêu chuẩn trình bày bản vẽ kĩ thuật</b>.<br/>Luật chơi: 20 câu × 20 giây • Đúng +5 điểm • Xếp hạng theo điểm & tổng thời gian trả lời đúng (không loại thí sinh).</p>
+          <div class="player-chips" id="player-chips"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Màn hình Câu hỏi & Đáp án -->
+    <div class="panel hidden" id="view-question">
+      <div class="q-header">
+        <div class="q-badge" id="admin-q-num">Câu 1 / 20</div>
+        <div style="font-weight:700; color:#475569;">Đã trả lời: <span id="ans-count" style="color:#0284c7;">0 / 0</span></div>
+        <div class="timer-circle" id="admin-timer">20</div>
+      </div>
+      <div class="q-title" id="admin-q-text"></div>
+      <div class="ans-grid">
+        <div class="ans-card ans-A" id="card-A"><span class="ans-tag">A</span><span id="text-A"></span></div>
+        <div class="ans-card ans-B" id="card-B"><span class="ans-tag">B</span><span id="text-B"></span></div>
+        <div class="ans-card ans-C" id="card-C"><span class="ans-tag">C</span><span id="text-C"></span></div>
+        <div class="ans-card ans-D" id="card-D"><span class="ans-tag">D</span><span id="text-D"></span></div>
+      </div>
+    </div>
+
+    <!-- 4. Bảng xếp hạng & Vinh danh -->
+    <div class="panel hidden" id="view-leaderboard">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 id="board-title" style="font-size:1.9rem; color:#d97706;">🏆 Bảng Xếp Hạng Tạm Thời</h2>
+        <button class="btn btn-green" id="btn-export-inline">📥 Tải File Excel Kết Quả</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Hạng</th>
+            <th>Họ và Tên</th>
+            <th>Tổng Điểm</th>
+            <th>Số Câu Đúng</th>
+            <th>Tổng Thời Gian Đúng</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboard-body"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let latestLeaderboard = [];
+    let countdownInterval = null;
+
+    // Tạo âm thanh đồng hồ bấm giờ bằng Web Audio API (không cần file mp3)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(freq, duration, type = 'sine', volume = 0.15) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.value = volume;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function showView(id) {
+      ['view-auth', 'view-lobby', 'view-question', 'view-leaderboard'].forEach(v => {
+        document.getElementById(v).classList.toggle('hidden', v !== id);
+      });
+    }
+
+    // Tạo mã QR tự động theo link public hiện tại
+    const publicUrl = window.location.origin;
+    document.getElementById('join-url-text').textContent = publicUrl;
+    document.getElementById('qr-img').src =
+      `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(publicUrl)}`;
+
+    // Đăng nhập MC
+    document.getElementById('btn-login').addEventListener('click', () => {
+      const pin = document.getElementById('input-pin').value.trim();
+      socket.emit('admin:auth', pin);
+    });
+
+    socket.on('admin:auth_error', (msg) => alert(msg));
+
+    socket.on('admin:sync', (data) => {
+      document.getElementById('admin-controls').classList.remove('hidden');
+      latestLeaderboard = data.leaderboard || [];
+      renderLobby(data.players || []);
+      showView('view-lobby');
+    });
+
+    function renderLobby(names) {
+      document.getElementById('lobby-count').textContent = names.length;
+      const wrap = document.getElementById('player-chips');
+      wrap.innerHTML = names.map(n => `<span class="chip">${n}</span>`).join('');
+    }
+
+    socket.on('admin:lobby_update', ({ players }) => renderLobby(players));
+
+    // Các nút điều khiển
+    document.getElementById('btn-start').addEventListener('click', () => {
+      audioCtx.resume();
+      document.getElementById('btn-start').classList.add('hidden');
+      document.getElementById('btn-next').classList.remove('hidden');
+      document.getElementById('btn-board').classList.remove('hidden');
+      socket.emit('admin:next_question');
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      socket.emit('admin:next_question');
+    });
+
+    document.getElementById('btn-board').addEventListener('click', () => {
+      socket.emit('admin:show_leaderboard');
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      if (confirm('Bạn có chắc muốn xóa toàn bộ điểm và làm mới cuộc thi?')) {
+        socket.emit('admin:reset_game');
+      }
+    });
+
+    // Hiển thị câu hỏi + Đồng hồ 20 giây có tiếng tíc-tắc
+    socket.on('game:question', (data) => {
+      clearInterval(countdownInterval);
+      document.getElementById('admin-q-num').textContent = `Câu ${data.index} / ${data.total}`;
+      document.getElementById('admin-q-text').textContent = data.question;
+      document.getElementById('ans-count').textContent = `0 / ${document.getElementById('lobby-count').textContent}`;
+
+      ['A', 'B', 'C', 'D'].forEach(k => {
+        document.getElementById('text-' + k).textContent = data.options[k];
+        const card = document.getElementById('card-' + k);
+        card.classList.remove('ans-dim', 'ans-correct');
+      });
+
+      showView('view-question');
+
+      let secLeft = Math.round(data.timeLimitMs / 1000);
+      const timerEl = document.getElementById('admin-timer');
+      timerEl.textContent = secLeft;
+      timerEl.style.background = '#10b981';
+
+      countdownInterval = setInterval(() => {
+        secLeft -= 1;
+        timerEl.textContent = Math.max(0, secLeft);
+        if (secLeft > 5) {
+          playBeep(660, 0.06, 'sine', 0.1);
+        } else if (secLeft > 0) {
+          timerEl.style.background = '#ef4444';
+          playBeep(980, 0.1, 'triangle', 0.2);
+        } else {
+          clearInterval(countdownInterval);
+          playBeep(523, 0.15, 'sine', 0.2);
+          setTimeout(() => playBeep(784, 0.25, 'sine', 0.2), 160);
+        }
+      }, 1000);
+    });
+
+    socket.on('admin:answer_count', ({ answeredCount, totalPlayers }) => {
+      document.getElementById('ans-count').textContent = `${answeredCount} / ${totalPlayers}`;
+    });
+
+    // Hết giờ -> Highlight đáp án đúng
+    socket.on('admin:question_result', ({ correctChoice, leaderboard }) => {
+      clearInterval(countdownInterval);
+      latestLeaderboard = leaderboard;
+      ['A', 'B', 'C', 'D'].forEach(k => {
+        const card = document.getElementById('card-' + k);
+        if (k === correctChoice) card.classList.add('ans-correct');
+        else card.classList.add('ans-dim');
+      });
+    });
+
+    function renderLeaderboard(board, isFinal = false) {
+      latestLeaderboard = board;
+      document.getElementById('board-title').textContent = isFinal
+        ? '👑 VINH DANH QUÁN QUÂN & KẾT QUẢ CHUNG CUỘC'
+        : '🏆 Bảng Xếp Hạng Tạm Thời';
+
+      const tbody = document.getElementById('leaderboard-body');
+      tbody.innerHTML = board.map(p => {
+        const cls = p.rank <= 3 ? `rank-${p.rank}` : '';
+        const medal = p.rank === 1 ? '🥇 ' : p.rank === 2 ? '🥈 ' : p.rank === 3 ? '🥉 ' : '';
+        return `
+          <tr class="${cls}">
+            <td>${medal}#${p.rank}</td>
+            <td>${p.name}</td>
+            <td><b>${p.score}</b> điểm</td>
+            <td>${p.correctCount} / 20</td>
+            <td>${(p.totalTime / 1000).toFixed(3)} giây</td>
+          </tr>
+        `;
+      }).join('');
+
+      showView('view-leaderboard');
+      if (isFinal) {
+        confetti({ particleCount: 160, spread: 90, origin: { y: 0.6 } });
+      }
+    }
+
+    socket.on('game:leaderboard', ({ leaderboard }) => renderLeaderboard(leaderboard, false));
+    socket.on('game:finished', ({ leaderboard }) => {
+      document.getElementById('btn-next').classList.add('hidden');
+      renderLeaderboard(leaderboard, true);
+    });
+
+    socket.on('game:reset', () => {
+      clearInterval(countdownInterval);
+      latestLeaderboard = [];
+      document.getElementById('btn-start').classList.remove('hidden');
+      document.getElementById('btn-next').classList.add('hidden');
+      document.getElementById('btn-board').classList.add('hidden');
+      showView('view-lobby');
+    });
+
+    // Xuất file Excel (.xlsx)
+    function exportToExcel() {
+      if (!latestLeaderboard.length) {
+        return alert('Chưa có dữ liệu thí sinh để xuất file Excel!');
+      }
+      const rows = latestLeaderboard.map(p => ({
+        'Hạng': p.rank,
+        'Họ và Tên': p.name,
+        'Tổng Điểm': p.score,
+        'Số Câu Đúng': p.correctCount,
+        'Tổng Thời Gian (giây)': Number((p.totalTime / 1000).toFixed(3)),
+        'Tổng Thời Gian (mili-giây)': p.totalTime
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'KetQuaThi');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `KetQua_CongNghe10_Bai8_BanVeKiThuat_${dateStr}.xlsx`);
+    }
+
+    document.getElementById('btn-export').addEventListener('click', exportToExcel);
+    document.getElementById('btn-export-inline').addEventListener('click', exportToExcel);
+  </script>
+</body>
+</html>
